@@ -274,6 +274,9 @@ const email=authSession?.user?.email||'No disponible';
 const synced=cloudReady?'Conectado y sincronizado':'Sin conexión confirmada';
 app.innerHTML='<section class="panel"><h2>Mis cuentas</h2><p class="note" id="accountManageNote">Administra aquí tus cuentas personales y conjuntas. Puedes añadir nuevas o eliminar las que ya no necesites.</p><div class="actionrow"><button type="button" id="addAccountBtn">＋ Añadir cuenta</button><button type="button" id="deleteAccountBtn" class="danger">− Eliminar cuenta</button><button type="button" id="cancelDeleteMode" class="secondary hidden">Cancelar</button></div>'+data.accounts.map(a=>'<div class="row"><label style="display:flex;align-items:center;gap:9px;flex:1;cursor:pointer"><input class="account-delete-radio hidden" type="radio" name="accountToDelete" value="'+a.id+'" style="width:auto;margin:0"><span><strong>'+esc(a.name)+'</strong><small>'+esc(a.type)+' · '+groupName(a.group)+'</small></span></label><div style="width:112px"><input aria-label="Saldo '+esc(a.name)+'" type="number" step=".01" data-balance="'+a.id+'" value="'+a.balance+'" style="margin:0"></div></div>').join('')+'</section>'+
 '<div class="modalback hidden" id="addAccountModal"><section class="modalcard"><div class="modalhead"><h2>Añadir cuenta</h2><button type="button" class="modalclose" id="closeAddAccount">✕</button></div><form id="accountForm"><label>Nombre</label><input name="name" placeholder="Ej. Cuenta nómina" required><label>Tipo</label><select name="type"><option>Cuenta</option><option>Ahorro</option><option>Inversión</option><option>Deuda</option></select><label>Grupo</label><select name="group"><option value="personal">Personal</option><option value="conjunta">Conjunta</option></select><label>Saldo actual (€)</label><input name="balance" type="number" step=".01" value="0"><button style="width:100%">Guardar cuenta</button></form></section></div>'+
+'<section class="panel"><h2>Mis objetivos de ahorro</h2><p class="note">Desde aquí puedes crear nuevos objetivos o eliminar los que ya no necesites. Para modificar el dinero de cada objetivo, utiliza los botones de Inicio.</p><div class="actionrow"><button type="button" id="createGoalBtn">＋ Añadir objetivo</button><button type="button" class="danger" id="removeGoalBtn">− Eliminar objetivo</button></div>'+(data.goals.length?data.goals.map(g=>'<div class="row"><div><strong>'+esc(g.name)+'</strong><small>'+eur(g.current)+' ahorrados de '+eur(g.target)+'</small></div></div>').join(''):'<div class="empty">Todavía no tienes objetivos de ahorro.</div>')+'</section>'+
+'<div class="modalback hidden" id="createGoalModal"><section class="modalcard"><div class="modalhead"><h2>Nuevo objetivo</h2><button type="button" class="modalclose" data-close-goal-settings="create">✕</button></div><form id="createGoalForm"><label>Nombre</label><input name="name" placeholder="Ej. Viaje, coche, colchón..." required><label>Importe objetivo (€)</label><input name="target" type="number" min="1" step=".01" required><label>Dinero que ya has ahorrado para este objetivo (€)</label><input name="current" type="number" min="0" step=".01" value="0"><button style="width:100%">Guardar objetivo</button></form></section></div>'+
+'<div class="modalback hidden" id="removeGoalModal"><section class="modalcard"><div class="modalhead"><h2>Eliminar objetivo</h2><button type="button" class="modalclose" data-close-goal-settings="remove">✕</button></div>'+(data.goals.length?'<form id="removeGoalForm"><label>Selecciona el objetivo que quieres eliminar</label><select name="goalId" required>'+data.goals.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('')+'</select><button type="submit" class="danger" style="width:100%">Eliminar objetivo</button></form>':'<p class="empty">No tienes objetivos para eliminar.</p>')+'</section></div>'+
 '<section class="panel"><h2>Suscripciones activas</h2><p class="note">Las suscripciones se añaden desde «Añadir gasto» en Inicio. Aquí puedes consultar o cancelar las que ya tienes.</p>'+(data.subscriptions.filter(s=>s.active!==false).map(s=>'<div class="row"><div style="flex:1"><strong>'+esc(s.name)+'</strong><small>'+eur(s.amount)+' al mes · Próximo cobro: '+esc(s.nextDate||'Sin fecha')+'</small></div><button class="smallbtn danger" data-sub-cancel="'+s.id+'">Cancelar</button></div>').join('')||'<div class="empty">No tienes suscripciones activas.</div>')+'</section>'+
 '<section class="panel"><h2>Mi cuenta</h2><div class="row"><div><strong>Correo electrónico</strong><small>'+esc(email)+'</small></div><span class="tag">Activa</span></div><p class="note" style="margin-top:12px">Esta es la cuenta con la que accedes a Mi Patrimonio.</p></section>'+
 '<section class="panel"><h2>Cambiar contraseña</h2><p class="note">Elige una contraseña nueva. Te recomendamos que sea larga y que no la utilices en otros servicios.</p><form id="passwordForm"><label>Nueva contraseña</label><input name="password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"><label>Repite la nueva contraseña</label><input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Vuelve a escribirla"><button id="passwordSave" style="width:100%">Actualizar contraseña</button><p id="passwordMessage" class="note" aria-live="polite"></p></form></section>'+
@@ -517,7 +520,25 @@ document.addEventListener('click',e=>{
  if(remove){document.getElementById('removeGoalMoneyModal')?.classList.remove('hidden');return}
  if(close){document.getElementById(close.dataset.closeGoalMoney==='add'?'addGoalMoneyModal':'removeGoalMoneyModal')?.classList.add('hidden');return}
 });
+document.addEventListener('click',e=>{
+ const create=e.target.closest('#createGoalBtn'),remove=e.target.closest('#removeGoalBtn');
+ const close=e.target.closest('[data-close-goal-settings]');
+ if(create){document.getElementById('createGoalModal')?.classList.remove('hidden');return}
+ if(remove){document.getElementById('removeGoalModal')?.classList.remove('hidden');return}
+ if(close){document.getElementById(close.dataset.closeGoalSettings==='create'?'createGoalModal':'removeGoalModal')?.classList.add('hidden');return}
+});
 document.addEventListener('submit',e=>{
+ if(e.target.id==='createGoalForm'){
+  e.preventDefault();const f=new FormData(e.target);
+  const name=String(f.get('name')||'').trim(),target=Number(f.get('target')),current=Number(f.get('current')||0);
+  if(!name||!Number.isFinite(target)||target<=0||!Number.isFinite(current)||current<0){alert('Revisa el nombre y los importes del objetivo.');return}
+  data.goals.push({id:Date.now(),name,target,current});save();render();return;
+ }
+ if(e.target.id==='removeGoalForm'){
+  e.preventDefault();const id=Number(new FormData(e.target).get('goalId')),goal=data.goals.find(g=>Number(g.id)===id);
+  if(!goal)return;if(!confirm('¿Seguro que quieres eliminar el objetivo «'+goal.name+'»?'))return;
+  data.goals=data.goals.filter(g=>Number(g.id)!==id);save();render();return;
+ }
  if(e.target.id==='addGoalMoneyForm'||e.target.id==='removeGoalMoneyForm'){
   e.preventDefault();const f=new FormData(e.target),id=Number(f.get('goalId')),amount=Number(f.get('amount'));
   const goal=data.goals.find(g=>Number(g.id)===id);
@@ -573,6 +594,6 @@ async function startApp(){
 document.getElementById('settingsBtn')?.addEventListener('click',()=>{tab='settings';render();});
 document.getElementById('logoutBtn')?.addEventListener('click',()=>supabaseClient?.auth.signOut());
 startApp();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=37').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=38').catch(()=>{});
 </script>
 </body></html>
