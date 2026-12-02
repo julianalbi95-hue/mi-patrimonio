@@ -420,7 +420,7 @@ function customChartMarkup(block){
  else if(block.type==='expiries'){const now=new Date();rows=(data.expiries||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6).map(e=>[e.name+' · '+e.date,1]);subtitle='Próximos documentos y vencimientos';}
  max=Math.max(1,...rows.map(x=>Math.abs(Number(x[1])||0)));
  const content=rows.length?rows.map(([name,value])=>'<div class="statline"><div class="name">'+esc(name)+'</div><div class="bar"><i style="width:'+Math.max(2,Math.abs(Number(value)||0)/max*100)+'%;background:var(--blue)"></i></div><div class="value">'+(block.type==='expiries'?'':eur(value))+'</div></div>').join(''):'<div class="empty">Todavía no hay datos para mostrar esta gráfica.</div>';
- return '<section class="panel custom-chart-block" data-custom-block-id="'+esc(block.id)+'"><h2>'+esc(block.title||'Mi gráfica')+'</h2><p class="note">'+subtitle+'</p>'+content+'</section>';
+ return '<section class="panel custom-chart-block" data-custom-block-id="'+esc(block.id)+'"><h2>'+esc(block.title||'Mi gráfica')+'</h2><p class="note">'+subtitle+'</p>'+categoryPeriodControl+content+'</section>';
 }
 function renderCustomBlocks(){
  const app=document.getElementById('app');if(!app)return;
@@ -622,6 +622,6 @@ async function startApp(){
 document.getElementById('settingsBtn')?.addEventListener('click',()=>{tab='settings';render();});
 document.getElementById('logoutBtn')?.addEventListener('click',()=>supabaseClient?.auth.signOut());
 startApp();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=42').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=43').catch(()=>{});
 </script>
 </body></html>
