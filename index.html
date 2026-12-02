@@ -402,7 +402,7 @@ function customChartMarkup(block){
  else if(block.type==='income-expenses'){const months={};moves.forEach(m=>{const k=m.month||String(m.date||'').slice(0,7);if(!k)return;months[k]??={in:0,out:0};if(m.kind==='Ingreso')months[k].in+=Number(m.amount)||0;if(m.kind==='Gasto')months[k].out+=Number(m.amount)||0});rows=Object.keys(months).sort().slice(-6).flatMap(k=>[[k+' · Ingresos',months[k].in],[k+' · Gastos',months[k].out]]);subtitle='Ingresos y gastos registrados por mes';}
  else if(block.type==='categories'){
   const monthKey=m=>{if(m.month&&String(m.month).length===7&&String(m.month)[4]==='-')return String(m.month);const d=String(m.date||'');const p=d.split('/');return p.length===3&&p[2].length===4?p[2]+'-'+p[1].padStart(2,'0'):''};
-  const current=currentMonth(),selected=/^\\d{4}-\\d{2}$/.test(categoryChartPeriod)?categoryChartPeriod:current;
+  const current=currentMonth(),selected=/^\d{4}-\d{2}$/.test(categoryChartPeriod)?categoryChartPeriod:current;
   const [selectedYear,selectedMonth]=selected.split('-');
   const filtered=moves.filter(m=>m.kind==='Gasto'&&monthKey(m)===selected);
   const cats={};filtered.forEach(m=>{const k=m.category||'Sin categoría';cats[k]=(cats[k]||0)+(Number(m.amount)||0)});
@@ -624,6 +624,6 @@ async function startApp(){
 document.getElementById('settingsBtn')?.addEventListener('click',()=>{tab='settings';render();});
 document.getElementById('logoutBtn')?.addEventListener('click',()=>supabaseClient?.auth.signOut());
 startApp();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=45').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=46').catch(()=>{});
 </script>
 </body></html>
