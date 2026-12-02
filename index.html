@@ -87,7 +87,7 @@ if(!m.month){const p=String(m.date||'').split('/');m.month=p.length===3?p[2]+'-'
 return d;
 }
 let data;try{data=migrate(JSON.parse(localStorage.getItem(KEY))||structuredClone(initial))}catch{data=structuredClone(initial)}
-let tab='home',statsGroup='all',movesFilter='all',movesSearchOpen=false,movesSearchTerm='',movesHistoryExpanded=false,selectedMovesMonth=localISO().slice(0,7),movesMonthDetail=null,layoutEditing=false,analysisCalendarDate=localISO(),categoryChartPeriod='current';
+let tab='home',statsGroup='all',movesFilter='all',movesSearchOpen=false,movesSearchTerm='',movesHistoryExpanded=false,selectedMovesMonth=localISO().slice(0,7),movesMonthDetail=null,layoutEditing=false,analysisCalendarDate=localISO(),categoryChartPeriod=localISO().slice(0,7);
 const eur=n=>Number(n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 let supabaseClient=null, authSession=null, cloudReady=false, cloudSaveTimer=null;
 const SUPABASE_URL='https://ulheujreaunsahulnxeb.supabase.co';
@@ -402,31 +402,33 @@ function customChartMarkup(block){
  else if(block.type==='income-expenses'){const months={};moves.forEach(m=>{const k=m.month||String(m.date||'').slice(0,7);if(!k)return;months[k]??={in:0,out:0};if(m.kind==='Ingreso')months[k].in+=Number(m.amount)||0;if(m.kind==='Gasto')months[k].out+=Number(m.amount)||0});rows=Object.keys(months).sort().slice(-6).flatMap(k=>[[k+' · Ingresos',months[k].in],[k+' · Gastos',months[k].out]]);subtitle='Ingresos y gastos registrados por mes';}
  else if(block.type==='categories'){
   const monthKey=m=>{if(m.month&&String(m.month).length===7&&String(m.month)[4]==='-')return String(m.month);const d=String(m.date||'');const p=d.split('/');return p.length===3&&p[2].length===4?p[2]+'-'+p[1].padStart(2,'0'):''};
-  const available=[...new Set(moves.filter(m=>m.kind==='Gasto').map(monthKey).filter(Boolean))].sort().reverse();
-  const current=currentMonth(),previous=monthBefore(current);
-  const selected=categoryChartPeriod==='current'?current:categoryChartPeriod==='previous'?previous:categoryChartPeriod.startsWith('month:')?categoryChartPeriod.slice(6):null;
-  const filtered=moves.filter(m=>m.kind==='Gasto'&&(categoryChartPeriod==='all'||monthKey(m)===selected));
+  const current=currentMonth(),selected=/^\\d{4}-\\d{2}$/.test(categoryChartPeriod)?categoryChartPeriod:current;
+  const [selectedYear,selectedMonth]=selected.split('-');
+  const filtered=moves.filter(m=>m.kind==='Gasto'&&monthKey(m)===selected);
   const cats={};filtered.forEach(m=>{const k=m.category||'Sin categoría';cats[k]=(cats[k]||0)+(Number(m.amount)||0)});
   rows=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  const labelMonth=m=>new Date(Number(m.slice(0,4)),Number(m.slice(5,7))-1,1).toLocaleDateString('es-ES',{month:'long',year:'numeric'}).replace(/^./,x=>x.toUpperCase());
-  const periodLabel=categoryChartPeriod==='all'?'Todo el histórico':labelMonth(selected||current);
-  const options='<option value="current" '+(categoryChartPeriod==='current'?'selected':'')+'>Este mes</option><option value="previous" '+(categoryChartPeriod==='previous'?'selected':'')+'>Mes anterior</option><option value="all" '+(categoryChartPeriod==='all'?'selected':'')+'>Todo el histórico</option>'+available.filter(m=>m!==current&&m!==previous).map(m=>'<option value="month:'+m+'" '+(categoryChartPeriod==='month:'+m?'selected':'')+'>'+labelMonth(m)+'</option>').join('');
+  const monthNames=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const periodLabel=monthNames[Number(selectedMonth)-1]+' '+selectedYear;
+  const years=[...new Set([current.slice(0,4),...moves.filter(m=>m.kind==='Gasto').map(monthKey).filter(Boolean).map(m=>m.slice(0,4))])].sort((a,b)=>Number(b)-Number(a));
+  const monthOptions=monthNames.map((name,i)=>'<option value="'+String(i+1).padStart(2,'0')+'" '+(selectedMonth===String(i+1).padStart(2,'0')?'selected':'')+'>'+name+'</option>').join('');
+  const yearOptions=years.map(y=>'<option value="'+y+'" '+(selectedYear===y?'selected':'')+'>'+y+'</option>').join('');
   const totalSpend=filtered.reduce((n,m)=>n+(Number(m.amount)||0),0);
   subtitle='Gastos por categoría · '+periodLabel+' · Total: '+eur(totalSpend);
-  categoryPeriodControl='<label for="categoryChartPeriod" class="note" style="display:block;margin:10px 0 5px">Consultar periodo</label><select id="categoryChartPeriod" aria-label="Periodo de gastos por categoría" style="width:100%;min-height:44px;margin:0 0 12px">'+options+'</select>';
+  categoryPeriodControl='<div style="margin-top:16px;padding-top:13px;border-top:1px solid var(--line)"><label class="note" style="display:block;margin:0 0 7px">Consultar periodo</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><select id="categoryChartMonth" aria-label="Elegir mes" style="width:100%;min-height:44px;margin:0">'+monthOptions+'</select><select id="categoryChartYear" aria-label="Elegir año" style="width:100%;min-height:44px;margin:0">'+yearOptions+'</select></div></div>';
 }
  else if(block.type==='goals'){rows=goals.map(g=>[g.name,Number(g.current)||0]);subtitle='Dinero ahorrado en cada objetivo';}
  else if(block.type==='groups'){rows=[['Patrimonio personal',accounts.filter(a=>a.group==='personal').reduce((n,a)=>n+accountValue(a),0)],['Patrimonio conjunto',accounts.filter(a=>a.group==='conjunta').reduce((n,a)=>n+accountValue(a),0)]];subtitle='Comparación del patrimonio personal y conjunto';}
  else if(block.type==='expiries'){const now=new Date();rows=(data.expiries||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6).map(e=>[e.name+' · '+e.date,1]);subtitle='Próximos documentos y vencimientos';}
  max=Math.max(1,...rows.map(x=>Math.abs(Number(x[1])||0)));
  const content=rows.length?rows.map(([name,value])=>'<div class="statline"><div class="name">'+esc(name)+'</div><div class="bar"><i style="width:'+Math.max(2,Math.abs(Number(value)||0)/max*100)+'%;background:var(--blue)"></i></div><div class="value">'+(block.type==='expiries'?'':eur(value))+'</div></div>').join(''):'<div class="empty">Todavía no hay datos para mostrar esta gráfica.</div>';
- return '<section class="panel custom-chart-block" data-custom-block-id="'+esc(block.id)+'"><h2>'+esc(block.title||'Mi gráfica')+'</h2><p class="note">'+subtitle+'</p>'+categoryPeriodControl+content+'</section>';
+ return '<section class="panel custom-chart-block" data-custom-block-id="'+esc(block.id)+'"><h2>'+esc(block.title||'Mi gráfica')+'</h2><p class="note">'+subtitle+'</p>'+content+categoryPeriodControl+'</section>';
 }
 function renderCustomBlocks(){
  const app=document.getElementById('app');if(!app)return;
  (data.customBlocks?.[tab]||[]).forEach(block=>{app.insertAdjacentHTML('beforeend',customChartMarkup(block))});
- const periodSelect=app.querySelector('#categoryChartPeriod');
- if(periodSelect)periodSelect.addEventListener('change',e=>{categoryChartPeriod=e.target.value;render()});
+ const monthSelect=app.querySelector('#categoryChartMonth'),yearSelect=app.querySelector('#categoryChartYear');
+ const updatePeriod=()=>{if(!monthSelect||!yearSelect)return;categoryChartPeriod=yearSelect.value+'-'+monthSelect.value;render()};
+ monthSelect?.addEventListener('change',updatePeriod);yearSelect?.addEventListener('change',updatePeriod);
 }
 function applyLayoutEditor(){
  const app=document.getElementById('app');if(!app)return;
@@ -622,6 +624,6 @@ async function startApp(){
 document.getElementById('settingsBtn')?.addEventListener('click',()=>{tab='settings';render();});
 document.getElementById('logoutBtn')?.addEventListener('click',()=>supabaseClient?.auth.signOut());
 startApp();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=44').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=45').catch(()=>{});
 </script>
 </body></html>
