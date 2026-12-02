@@ -123,7 +123,7 @@ data.subscriptions.filter(s=>s.active!==false).forEach(s=>{
 if(!s.nextDate||!s.account)return;
 let guard=0;
 while(s.nextDate<=today&&guard++<120){
-const a=data.accounts.find(x=>x.id===Number(s.account));if(!a)break;
+const a=data.accounts.find(x=>x.id===Number(s.account));if(!a||a.type==='Inversión'||a.type==='Deuda')break;
 const date=s.nextDate,amount=Number(s.amount)||0,month=date.slice(0,7);
 a.balance=Number(a.balance||0)-amount;
 data.moves.push({id:Date.now()+data.moves.length,name:s.name,amount,kind:'Gasto',category:s.category||'Suscripciones',account:a.id,group:a.group||'personal',date:new Date(date+'T12:00:00').toLocaleDateString('es-ES'),month,subscriptionId:s.id,createdAt:Date.now()});
@@ -402,7 +402,7 @@ function customChartMarkup(block){
  else if(block.type==='income-expenses'){const months={};moves.forEach(m=>{const k=m.month||String(m.date||'').slice(0,7);if(!k)return;months[k]??={in:0,out:0};if(m.kind==='Ingreso')months[k].in+=Number(m.amount)||0;if(m.kind==='Gasto')months[k].out+=Number(m.amount)||0});rows=Object.keys(months).sort().slice(-6).flatMap(k=>[[k+' · Ingresos',months[k].in],[k+' · Gastos',months[k].out]]);subtitle='Ingresos y gastos registrados por mes';}
  else if(block.type==='categories'){const cats={};moves.filter(m=>m.kind==='Gasto').forEach(m=>{const k=m.category||'Sin categoría';cats[k]=(cats[k]||0)+(Number(m.amount)||0)});rows=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,8);subtitle='Distribución de los gastos por categoría';}
  else if(block.type==='goals'){rows=goals.map(g=>[g.name,Number(g.current)||0]);subtitle='Dinero ahorrado en cada objetivo';}
- else if(block.type==='groups'){rows=[['Patrimonio personal',accounts.filter(a=>a.group==='personal').reduce((n,a)=>n+(Number(a.balance)||0),0)],['Patrimonio conjunto',accounts.filter(a=>a.group==='conjunta').reduce((n,a)=>n+(Number(a.balance)||0),0)]];subtitle='Comparación del patrimonio personal y conjunto';}
+ else if(block.type==='groups'){rows=[['Patrimonio personal',accounts.filter(a=>a.group==='personal').reduce((n,a)=>n+accountValue(a),0)],['Patrimonio conjunto',accounts.filter(a=>a.group==='conjunta').reduce((n,a)=>n+accountValue(a),0)]];subtitle='Comparación del patrimonio personal y conjunto';}
  else if(block.type==='expiries'){const now=new Date();rows=(data.expiries||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6).map(e=>[e.name+' · '+e.date,1]);subtitle='Próximos documentos y vencimientos';}
  max=Math.max(1,...rows.map(x=>Math.abs(Number(x[1])||0)));
  const content=rows.length?rows.map(([name,value])=>'<div class="statline"><div class="name">'+esc(name)+'</div><div class="bar"><i style="width:'+Math.max(2,Math.abs(Number(value)||0)/max*100)+'%;background:var(--blue)"></i></div><div class="value">'+(block.type==='expiries'?'':eur(value))+'</div></div>').join(''):'<div class="empty">Todavía no hay datos para mostrar esta gráfica.</div>';
@@ -491,7 +491,7 @@ function wireHistory(){
 }
 function openMovementModal(kind){
 const accounts=data.accounts.filter(a=>a.type!=='Inversión'&&a.type!=='Deuda');
-if(!accounts.length){alert('Añade primero una cuenta en Ajustes.');return}
+if(!accounts.length){alert('Para registrar movimientos necesitas una cuenta de efectivo o ahorro. Añádela en Ajustes.');return}
 const categories=['Alimentación','Vivienda','Transporte','Ocio','Restaurantes','Compras','Suministros','Salud','Suscripciones','Viajes','Nómina','Ahorro','Inversiones','Otros'];
 const icons={'Alimentación':'🛒','Vivienda':'🏠','Transporte':'🚗','Ocio':'🎮','Restaurantes':'🍽️','Compras':'🛍️','Suministros':'💡','Salud':'💊','Suscripciones':'🔄','Viajes':'✈️','Nómina':'💶','Ahorro':'🐷','Inversiones':'📈','Otros':'📦'};
 const remembered=localStorage.getItem('miPatrimonio_lastAccount');
@@ -606,6 +606,6 @@ async function startApp(){
 document.getElementById('settingsBtn')?.addEventListener('click',()=>{tab='settings';render();});
 document.getElementById('logoutBtn')?.addEventListener('click',()=>supabaseClient?.auth.signOut());
 startApp();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=40').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=41').catch(()=>{});
 </script>
 </body></html>
