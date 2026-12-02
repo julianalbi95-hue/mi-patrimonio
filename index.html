@@ -724,15 +724,32 @@ nav button:nth-child(n) span:before,
 nav button:nth-child(n) span:after{content:none!important;display:none!important}
 nav button span{font-size:22px!important;line-height:1.2;width:auto;height:auto;display:block}
 
-/* v53 · burbujas desplegables en todas las pantallas */
-.panel-collapse-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0;margin:0 0 12px;background:transparent!important;color:inherit!important;border:0!important;border-radius:12px!important;box-shadow:none!important;text-align:left;min-height:28px;font:inherit;cursor:pointer}
+/* v54 · control de expansión estilo Apple: indicador de disclosure en cristal */
+.panel-collapse-toggle{
+ width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding:1px 0;margin:0 0 13px;background:transparent!important;color:inherit!important;
+ border:0!important;border-radius:14px!important;box-shadow:none!important;text-align:left;
+ min-height:34px;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
 .panel-collapse-toggle h2{flex:1;margin:0!important;padding:0!important}
-.panel-collapse-title{font-size:15px;font-weight:700;letter-spacing:-.025em}
-.panel-collapse-arrow{flex:0 0 27px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:rgba(120,130,140,.10);color:var(--muted);font-size:20px;line-height:1;transition:transform .22s ease,background .22s ease}
+.panel-collapse-title{font-size:15px;font-weight:720;letter-spacing:-.03em}
+.panel-collapse-arrow{
+ position:relative;flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;
+ border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(235,237,246,.58));
+ border:1px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(48,48,78,.07),inset 0 1px 0 rgba(255,255,255,.95);
+ color:transparent;font-size:0;line-height:1;
+ transition:transform .28s cubic-bezier(.2,.8,.2,1),background .2s ease,box-shadow .2s ease;
+}
+.panel-collapse-arrow:before{
+ content:"";width:7px;height:7px;border-right:1.8px solid #85899a;border-bottom:1.8px solid #85899a;
+ transform:translateY(-2px) rotate(45deg);transition:transform .28s cubic-bezier(.2,.8,.2,1);
+}
+.panel-collapse-toggle:active .panel-collapse-arrow{background:rgba(220,225,240,.85);box-shadow:inset 0 1px 3px rgba(48,48,78,.08)}
 .panel.is-collapsed .panel-collapse-toggle{margin-bottom:0}
-.panel.is-collapsed .panel-collapse-arrow{transform:rotate(-90deg)}
+.panel.is-collapsed .panel-collapse-arrow:before{transform:translateY(1px) rotate(-45deg)}
 .panel-collapse-content{display:block}
 .panel.is-collapsed>.panel-collapse-content{display:none}
+@media(prefers-reduced-motion:reduce){.panel-collapse-arrow,.panel-collapse-arrow:before{transition:none!important}}
 </style>
 </head>
 <body>
@@ -931,8 +948,8 @@ function patrimonyHistoryMarkup(accounts){const m=currentMonth(),g=statsGroup,v=
    const index=counts[title]||0;counts[title]=index+1;
    const key=(typeof tab!=='undefined'?tab:'screen')+'|'+title+'|'+index;
    const toggle=document.createElement('button');toggle.type='button';toggle.className='panel-collapse-toggle';
-   toggle.setAttribute('aria-expanded','true');
-   const arrow=document.createElement('span');arrow.className='panel-collapse-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='⌄';
+   toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Mostrar u ocultar contenido');
+   const arrow=document.createElement('span');arrow.className='panel-collapse-arrow';arrow.setAttribute('aria-hidden','true');
    if(heading){panel.insertBefore(toggle,heading);toggle.appendChild(heading)}else{panel.insertBefore(toggle,panel.firstChild);const label=document.createElement('span');label.className='panel-collapse-title';label.textContent=title;toggle.appendChild(label)}
    toggle.appendChild(arrow);
    const content=document.createElement('div');content.className='panel-collapse-content';
@@ -1363,6 +1380,6 @@ async function startApp(){
 document.getElementById('settingsBtn')?.addEventListener('click',()=>{tab='settings';render();});
 document.getElementById('logoutBtn')?.addEventListener('click',()=>supabaseClient?.auth.signOut());
 startApp();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=53').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=54').catch(()=>{});
 </script>
 </body></html>
