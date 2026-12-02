@@ -718,6 +718,11 @@ nav span{font-size:22px!important}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 
+
+/* v52 · conservar exclusivamente los emojis originales del menú inferior */
+nav button:nth-child(n) span:before,
+nav button:nth-child(n) span:after{content:none!important;display:none!important}
+nav button span{font-size:22px!important;line-height:1.2;width:auto;height:auto;display:block}
 </style>
 </head>
 <body>
@@ -1308,6 +1313,6 @@ async function startApp(){
 document.getElementById('settingsBtn')?.addEventListener('click',()=>{tab='settings';render();});
 document.getElementById('logoutBtn')?.addEventListener('click',()=>supabaseClient?.auth.signOut());
 startApp();
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=51').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js?v=52').catch(()=>{});
 </script>
 </body></html>
